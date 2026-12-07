@@ -1,0 +1,81 @@
+```{r}
+library(readxl)
+library(ggplot2)
+data <- read_excel("Stat 3301 datasets/sample_13.xlsx")
+```
+
+# Data Cleaning
+
+```{r}
+data$sex    <- as.factor(data$sex)
+data$smoker <- as.factor(data$smoker)
+data$region <- as.factor(data$region)
+
+summary(data)
+```
+
+# Univariate Graphs
+
+```{r}
+age_plot <- ggplot(data, aes(age)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Ages")
+
+sex_plot <- ggplot(data, aes(sex)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Sex")
+
+bmi_plot <- ggplot(data, aes(bmi)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of BMI")
+
+children_plot <- ggplot(data, aes(children)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Children")
+
+smoker_plot <- ggplot(data, aes(smoker)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Smoker")
+
+region_plot <- ggplot(data, aes(region)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Region")
+
+charges_plot <- ggplot(data, aes(charges)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Charges")
+```
+
+# Bivariate graphs
+
+```{r}
+smokerbi_plot <- ggplot(data, aes(smoker, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Smoking Status")
+
+sexbi_plot <- ggplot(data, aes(sex, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Sex")
+
+childrenbi_plot <- ggplot(data, aes(children, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Children")
+
+regionbi_plot <- ggplot(data, aes(region, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Region")
+
+bmibi_plot <- ggplot(data, aes(bmi, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by BMI")
+
+agebi_plot <- ggplot(data, aes(age, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Age")
+```
+
+# Transformations
+
+```{r}
+
+```
