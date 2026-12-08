@@ -1,0 +1,151 @@
+```{r}
+library(readxl)
+library(ggplot2)
+data <- read_excel("Stat 3301 datasets/sample_13.xlsx")
+```
+
+# Data Cleaning
+
+```{r}
+data$sex    <- as.factor(data$sex)
+data$smoker <- as.factor(data$smoker)
+data$region <- as.factor(data$region)
+
+summary(data)
+```
+
+# Univariate Graphs
+
+```{r}
+age_plot <- ggplot(data, aes(age)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Ages")
+
+sex_plot <- ggplot(data, aes(sex)) +
+  geom_bar(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Sex")
+
+bmi_plot <- ggplot(data, aes(bmi)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of BMI")
+
+children_plot <- ggplot(data, aes(children)) +
+  geom_bar(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Children")
+
+smoker_plot <- ggplot(data, aes(smoker)) +
+  geom_bar(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Smoker")
+
+region_plot <- ggplot(data, aes(region)) +
+  geom_bar(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Region")
+
+charges_plot <- ggplot(data, aes(charges)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Charges")
+
+age_plot
+sex_plot
+bmi_plot
+children_plot
+smoker_plot
+region_plot
+charges_plot
+```
+
+# Bivariate graphs
+
+```{r}
+smokerbi_plot <- ggplot(data, aes(smoker, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Smoking Status")
+
+sexbi_plot <- ggplot(data, aes(sex, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Sex")
+
+childrenbi_plot <- ggplot(data, aes(factor(children), charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Children")
+
+regionbi_plot <- ggplot(data, aes(region, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Region")
+
+bmibi_plot <- ggplot(data, aes(bmi, charges)) +
+  geom_point() +
+  labs(title = "Charges by BMI")
+
+agebi_plot <- ggplot(data, aes(age, charges)) +
+  geom_point() +
+  labs(title = "Charges by Age")
+
+smokerbi_plot
+sexbi_plot
+childrenbi_plot
+regionbi_plot
+bmibi_plot
+agebi_plot
+```
+
+
+##Automated method using stepAIC function -- can use either AIC or BIC Lecture 38 RMD
+```{r}
+library(MASS)
+
+# Null model
+null = lm(charges ~ 1, data = data)
+
+# Full model
+full = lm(charges ~ age + sex + bmi +
+            children + smoker + region, data = data)
+
+# Number of observations
+n = nrow(data)
+
+# Forward Selection by AIC
+stepAIC(null, scope = list(upper = full),
+        direction = "forward", k = 2)
+
+# Forward Selection by BIC
+stepAIC(null, scope = list(upper = full),
+        direction = "forward", k = log(n))
+```
+# Transformations
+
+```{r}
+model1 <- lm(charges ~ smoker + age + bmi + children,
+             data = data)
+
+model2 <- lm(charges ~ smoker + age + bmi + I(bmi^2) + children,
+             data = data)
+
+summary(model1)
+summary(model2)
+
+AIC(model1,model2)
+BIC(model1,model2)
+
+```
+# interaction 
+
+```{r}
+model_interactions <- lm(charges ~ (smoker + age + bmi + I(bmi^2) + children)^2,data = data
+)
+
+summary(model_interactions)
+```
+## Testing children with F test
+```{r}
+model_full <- lm(
+  charges ~ smoker + age + bmi + I(bmi^2) + children,
+  data = data
+)
+model_reduced <- lm(
+  charges ~ smoker + age + bmi + I(bmi^2),
+  data = data
+)
+anova(model_reduced, model_full)
+```
+
