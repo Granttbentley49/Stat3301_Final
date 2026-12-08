@@ -182,4 +182,27 @@ plot(fitted(model2), resid(model2),
 ```
 The model has an $$R^2$$ value of 0.8008, F-Statistic is 156, p-value is 2.2e-16, AIC is 4043.741, BIC is 4066.83, the normal QQ plot has skewed tails, so the model may not contain normally distributed residuals. The constant variance plot also appears to not follow constant variance. These assumptions being violated and the limitations to our model should be kept in mind when interpreting the results gained from the model.
 
+## Question 5 Beta Interpretation 
+
+$\beta_0$ -26,168.242 Predicted Charges for non smoker,age 0, 0 bmi, and 0 children
+$\beta_1$ 25795.062 Predicted increase in charges for smokers compared to non smokers, holding other variable constant
+$\beta_2$ 217.348 Every year increase is predicted to increase charges by 217.348, holding other variables constant
+$\beta_3$ 1,303.22 Represents the positive linear component of the relationship between BMI and predicted charges.
+$\beta_4$ -15.701 Represents the negative quadratic component, mean a predicted charges decreases over time. 
+$\beta_5$ 782.267 For each additional child this is the estimated increase in charges, holding all other variables constant 
+
+## Question 6
+Based on our model, an increased premium for smokers is justified. Our model indicates smoking increase charges by on average $25,795 when keeping other variables constant. This predictor was also our most signifcant of all the predictors used in the data. 
+
+## Question 7
+```{r}
+new_customer <- data.frame(age = 45,bmi = 33.0,smoker = "yes",children = 2)
+
+predict(model2, newdata = new_customer,
+        interval = "prediction", level = 0.95)
+```
+
+
+
+
 
