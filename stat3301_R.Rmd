@@ -173,8 +173,8 @@ par(mfrow = c(1, 1))
 data.frame(
   Model = c("Model 1", "Model 2"),
   Additional_Term = c("None", "BMI Squared"),
-  AIC = c(AIC(model1), AIC(model2)),
-  BIC = c(BIC(model1), BIC(model2))
+  AIC = c(extractAIC(model1)[2], extractAIC(model2)[2]),
+  BIC = c(extractAIC(model1, k=log(n))[2], extractAIC(model2, k=log(n))[2])
 )
 ```
 
