@@ -1,0 +1,330 @@
+---
+output:
+  word_document: default
+  html_document: default
+  pdf_document: default
+---
+```{r}
+library(readxl)
+library(ggplot2)
+data <- read_excel("Stat 3301 datasets/sample_13.xlsx")
+data
+```
+
+# Data Cleaning
+
+```{r}
+data$sex    <- as.factor(data$sex)
+data$smoker <- as.factor(data$smoker)
+data$region <- as.factor(data$region)
+
+summary(data)
+```
+
+# Univariate Graphs
+
+```{r}
+age_plot <- ggplot(data, aes(age)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Ages")
+
+sex_plot <- ggplot(data, aes(sex)) +
+  geom_bar(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Sex")
+
+bmi_plot <- ggplot(data, aes(bmi)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of BMI")
+
+children_plot <- ggplot(data, aes(children)) +
+  geom_bar(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Children")
+
+smoker_plot <- ggplot(data, aes(smoker)) +
+  geom_bar(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Smoker")
+
+region_plot <- ggplot(data, aes(region)) +
+  geom_bar(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Region")
+
+charges_plot <- ggplot(data, aes(charges)) +
+  geom_histogram(bins = 10, fill = 'lightblue', color = 'blue') +
+  labs(title = "Distribution of Charges")
+
+age_plot
+sex_plot
+bmi_plot
+children_plot
+smoker_plot
+region_plot
+charges_plot
+```
+
+# Bivariate graphs
+
+```{r}
+smokerbi_plot <- ggplot(data, aes(smoker, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Smoking Status")
+
+sexbi_plot <- ggplot(data, aes(sex, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Sex")
+
+childrenbi_plot <- ggplot(data, aes(factor(children), charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Children")
+
+regionbi_plot <- ggplot(data, aes(region, charges)) +
+  geom_boxplot(fill = 'lightblue', color = 'blue') +
+  labs(title = "Charges by Region")
+
+bmibi_plot <- ggplot(data, aes(bmi, charges)) +
+  geom_point() +
+  labs(title = "Charges by BMI")
+
+agebi_plot <- ggplot(data, aes(age, charges)) +
+  geom_point() +
+  labs(title = "Charges by Age")
+
+smokerbi_plot
+sexbi_plot
+childrenbi_plot
+regionbi_plot
+bmibi_plot
+agebi_plot
+```
+
+
+##Automated method using stepAIC function -- can use either AIC or BIC Lecture 38 RMD
+```{r}
+library(MASS)
+
+# Null model
+null = lm(charges ~ 1, data = data)
+
+# Full model
+full = lm(charges ~ age + sex + bmi +
+            children + smoker + region, data = data)
+
+# Number of observations
+n = nrow(data)
+
+# Forward Selection by AIC
+stepAIC(null, scope = list(upper = full),
+        direction = "forward", k = 2)
+
+# Forward Selection by BIC
+stepAIC(null, scope = list(upper = full),
+        direction = "forward", k = log(n))
+```
+# Transformations
+
+```{r}
+model1 <- lm(charges ~ smoker + age + bmi + children,
+             data = data)
+
+model2 <- lm(charges ~ smoker + age + bmi + I(bmi^2) + children,
+             data = data)
+
+summary(model1)
+summary(model2)
+
+extractAIC(model1)
+extractAIC(model2)
+
+```
+```{r}
+library(ggplot2)
+
+ggplot(data, aes(x = bmi, y = charges)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", formula = y ~ x,
+              se = FALSE, color = "blue") +
+  geom_smooth(method = "lm", formula = y ~ x + I(x^2),
+              se = FALSE, color = "red") +
+  labs(
+    title = "Linear vs. Quadratic Relationship Between BMI and Charges",
+    x = "BMI",
+    y = "Insurance Charges",
+    color = "Model"
+  ) +
+  theme_minimal()
+
+
+```
+
+```{r}
+linear_model <- lm(charges ~ bmi, data = data)
+
+quadratic_model <- lm(charges ~ bmi + I(bmi^2), data = data)
+
+par(mfrow = c(1, 2))
+
+plot(fitted(linear_model), resid(linear_model),main = "Linear Model Residuals",xlab = "Fitted Values",ylab ="Residuals")
+abline(h = 0, col = "red", lty = 2)
+
+plot(fitted(quadratic_model), resid(quadratic_model),main = "Quadratic Model Residuals",xlab = "Fitted Values",ylab="Residuals")
+abline(h = 0, col = "red", lty = 2)
+
+par(mfrow = c(1, 1))
+```
+```{r}
+data.frame(
+  Model = c("Model 1", "Model 2"),
+  Additional_Term = c("None", "BMI Squared"),
+  AIC = c(extractAIC(model1)[2], extractAIC(model2)[2]),
+  BIC = c(extractAIC(model1, k=log(n))[2], extractAIC(model2, k=log(n))[2])
+)
+```
+
+
+
+# interaction 
+
+```{r}
+model_interactions <- lm(charges ~ (smoker + age + bmi + I(bmi^2) + children)^2,data = data
+)
+
+summary(model_interactions)
+```
+## Testing children with F test
+```{r}
+model_full <- lm(
+  charges ~ smoker + age + bmi + I(bmi^2) + children,
+  data = data
+)
+model_reduced <- lm(
+  charges ~ smoker + age + bmi + I(bmi^2),
+  data = data
+)
+anova(model_reduced, model_full)
+```
+## QQ plot
+```{r}
+qqnorm(resid(model2), main = "square(BMI)") ; qqline(resid(model2), col = "red")
+```
+## Question 2: Why the model and thought process
+
+We chose the second model of $$charges_i = \beta_0 + \beta_1Smoker_i + \beta_2Age_i + \beta_3BMI_i + \beta_4(BMI)^2_i+ \beta_5Children_i + e_i$$ because the BMI^2 addition created the best model after attempting several other models, the BMI^2 addition resulted in the lowest AIC and BIC values. The BMI^2 beta is statistically significant, so it is needed in the model. We tried things like taking the log and square root of charges and BMI, but these models had higher AIC and BIC values. We also looked into the interaction terms, and none of these were found to be statistically significant so we did not include these. We also found that sex and region were not significant so we decided to not include those in the model.
+
+## Question 3:
+
+```{r}
+summary(model2)
+```
+Our final model is $$ -26168.242 + 25795.062Smoker_i + 217.348Age_i + 1303.220BMI_i -15.701(BMI)^2_i + 782.267Children_i $$. We are assuming independence, constant variance, and normal distributed errors.
+
+## Question 4:
+
+## Model Fit and Diagnostics
+
+```{r model-diagnostics, message = FALSE}
+
+library(ggplot2)
+
+# Final model 
+model2 <- lm(charges ~ smoker + age + bmi + I(bmi^2) + children, data = data)
+
+summary(model2)
+AIC(model2)
+BIC(model2)
+
+# Coefficient table for the report
+knitr::kable(summary(model2)$coefficients, digits = 3)
+
+# Residual spread by smoking status
+sd(resid(model2)[data$smoker == "yes"])
+sd(resid(model2)[data$smoker == "no"])
+
+# Smokers' residuals below vs above BMI 30
+smk <- data$smoker == "yes"
+mean(resid(model2)[smk & data$bmi < 30])
+mean(resid(model2)[smk & data$bmi >= 30])
+
+```
+```{r model-diagnostics-plots, fig.width = 4, fig.height = 3.5}
+
+smk <- data$smoker == "yes"
+pch_vals <- ifelse(smk, 2, 1)
+r <- resid(model2)
+
+y_ticks <- pretty(range(r))
+y_labs  <- format(y_ticks, big.mark = ",", trim = TRUE)
+
+# (a) residuals vs fitted values
+plot(fitted(model2), r, pch = pch_vals, xaxt = "n", yaxt = "n",
+     main = "(a) Residuals vs Fitted Values",
+     xlab = "Fitted Values", ylab = "Residuals")
+axis(1, at = seq(0, 40000, by = 20000),
+     labels = format(seq(0, 40000, by = 20000), big.mark = ",", trim = TRUE), cex.axis = 0.8)
+axis(2, at = y_ticks, labels = y_labs, cex.axis = 0.8, gap.axis = 0.25)
+abline(h = 0, col = "red", lty = 2)
+legend("bottomleft", legend = c("Non-smoker", "Smoker"), pch = c(1, 2), bty = "n", cex = 0.8)
+
+# (b) normal Q-Q plot
+qqnorm(r, yaxt = "n", cex.axis = 0.8, main = "(b) Normal Q-Q Plot of Residuals")
+axis(2, at = y_ticks, labels = y_labs, cex.axis = 0.8, gap.axis = 0.25)
+qqline(r, col = "red", lty = 2)
+
+# (d) residuals vs BMI, with a least-squares trend line for each group
+#     (gray line = non-smokers, black line = smokers)
+plot(data$bmi, r, pch = pch_vals, yaxt = "n", cex.axis = 0.8,
+     main = "(d) Residuals vs BMI",
+     xlab = "BMI", ylab = "Residuals")
+axis(2, at = y_ticks, labels = y_labs, cex.axis = 0.8, gap.axis = 0.25)
+abline(h = 0, col = "red", lty = 2)
+fit_ns <- lm(res ~ bmi, data = data.frame(res = r[!smk], bmi = data$bmi[!smk]))
+fit_s  <- lm(res ~ bmi, data = data.frame(res = r[smk],  bmi = data$bmi[smk]))
+x_ns <- range(data$bmi[!smk])
+x_s  <- range(data$bmi[smk])
+
+# Formating/stylistic choices for graphs
+lines(x_ns, predict(fit_ns, data.frame(bmi = x_ns)), col = "gray50", lwd = 2)
+lines(x_s,  predict(fit_s,  data.frame(bmi = x_s)),  col = "black",  lwd = 2)
+legend("topright", legend = c("Non-smoker", "Smoker"), pch = c(1, 2),
+       lty = 1, lwd = 2, col = c("gray50", "black"), bty = "n", cex = 0.8)
+
+# (c) residuals by smoking status, in the blue style of the EDA boxplots
+ggplot(data.frame(resid = r, smoker = data$smoker), aes(smoker, resid)) +
+  geom_boxplot(fill = "lightblue", color = "blue") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  scale_x_discrete(labels = c(no = "Non-smoker", yes = "Smoker")) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(title = "(c) Residuals by Smoking Status", x = NULL, y = "Residuals") +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5))
+```
+
+
+The model has an $$R^2$$ value of 0.8008, F-Statistic is 156, p-value is 2.2e-16, AIC is 4043.741, BIC is 4066.83, the normal QQ plot has skewed tails, so the model may not contain normally distributed residuals. The constant variance plot also appears to not follow constant variance. These assumptions being violated and the limitations to our model should be kept in mind when interpreting the results gained from the model.
+
+
+
+## Question 5 Beta Interpretation 
+
+$\beta_0$ -26,168.242 Predicted Charges for non smoker,age 0, 0 bmi, and 0 children
+$\beta_1$ 25795.062 Predicted increase in charges for smokers compared to non smokers, holding other variable constant
+$\beta_2$ 217.348 Every year increase is predicted to increase charges by 217.348, holding other variables constant
+$\beta_3$ 1,303.22 Represents the positive linear component of the relationship between BMI and predicted charges.
+$\beta_4$ -15.701 Represents the negative quadratic component, mean a predicted charges decreases over time. 
+$\beta_5$ 782.267 For each additional child this is the estimated increase in charges, holding all other variables constant 
+
+## Question 6
+Based on our model, an increased premium for smokers is justified. Our model indicates smoking increase charges by on average $25,795 when keeping other variables constant. This predictor was also our most signifcant of all the predictors used in the data. 
+
+## Question 7
+```{r}
+new_customer <- data.frame(age = 45,bmi = 33.0,smoker = "yes",children = 2)
+
+predict(model2, newdata = new_customer,
+        interval = "prediction", level = 0.95)
+```
+
+
+
+
+
+
+
+
