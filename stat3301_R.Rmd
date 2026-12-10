@@ -217,17 +217,87 @@ Our final model is $$ -26168.242 + 25795.062Smoker_i + 217.348Age_i + 1303.220BM
 
 ## Question 4:
 
-```{r}
+## Model Fit and Diagnostics
+
+```{r model-diagnostics, message = FALSE}
+# Paste this section under Question 4. It uses the `data` object from the
+# Data Cleaning chunk (with smoker already a factor) and only ggplot2.
+library(ggplot2)
+
+# Final model (same as model2 earlier in this file)
+model2 <- lm(charges ~ smoker + age + bmi + I(bmi^2) + children, data = data)
+
 summary(model2)
 AIC(model2)
 BIC(model2)
-qqnorm(resid(model2), main = "square(BMI)") ; qqline(resid(model2), col = "red")
-plot(fitted(model2), resid(model2),
-     main = "Residuals vs Fitted",
-     xlab = "Fitted Values",
-     ylab = "Residuals")
+
+# Coefficient table for the report
+knitr::kable(summary(model2)$coefficients, digits = 3)
+
+# Residual spread by smoking status
+sd(resid(model2)[data$smoker == "yes"])
+sd(resid(model2)[data$smoker == "no"])
+
+# Smokers' residuals below vs above BMI 30
+smk <- data$smoker == "yes"
+mean(resid(model2)[smk & data$bmi < 30])
+mean(resid(model2)[smk & data$bmi >= 30])
+
 ```
+```{r model-diagnostics-plots, fig.width = 4, fig.height = 3.5}
+
+smk <- data$smoker == "yes"
+pch_vals <- ifelse(smk, 2, 1)
+r <- resid(model2)
+
+
+# (a) residuals vs fitted values
+plot(fitted(model2), r, pch = pch_vals, xaxt = "n", yaxt = "n",
+     main = "(a) Residuals vs Fitted Values",
+     xlab = "Fitted Values", ylab = "Residuals")
+axis(1, at = seq(0, 40000, by = 20000),
+     labels = format(seq(0, 40000, by = 20000), big.mark = ",", trim = TRUE), cex.axis = 0.8)
+axis(2, at = y_ticks, labels = y_labs, cex.axis = 0.8, gap.axis = 0.25)
+abline(h = 0, col = "red", lty = 2)
+legend("bottomleft", legend = c("Non-smoker", "Smoker"), pch = c(1, 2), bty = "n", cex = 0.8)
+
+# (b) normal Q-Q plot
+qqnorm(r, yaxt = "n", cex.axis = 0.8, main = "(b) Normal Q-Q Plot of Residuals")
+axis(2, at = y_ticks, labels = y_labs, cex.axis = 0.8, gap.axis = 0.25)
+qqline(r, col = "red", lty = 2)
+
+# (d) residuals vs BMI, with a least-squares trend line for each group
+#     (gray line = non-smokers, black line = smokers)
+plot(data$bmi, r, pch = pch_vals, yaxt = "n", cex.axis = 0.8,
+     main = "(d) Residuals vs BMI",
+     xlab = "BMI", ylab = "Residuals")
+axis(2, at = y_ticks, labels = y_labs, cex.axis = 0.8, gap.axis = 0.25)
+abline(h = 0, col = "red", lty = 2)
+fit_ns <- lm(res ~ bmi, data = data.frame(res = r[!smk], bmi = data$bmi[!smk]))
+fit_s  <- lm(res ~ bmi, data = data.frame(res = r[smk],  bmi = data$bmi[smk]))
+x_ns <- range(data$bmi[!smk])
+x_s  <- range(data$bmi[smk])
+
+# Formating/stylistic choices for graphs
+lines(x_ns, predict(fit_ns, data.frame(bmi = x_ns)), col = "gray50", lwd = 2)
+lines(x_s,  predict(fit_s,  data.frame(bmi = x_s)),  col = "black",  lwd = 2)
+legend("topright", legend = c("Non-smoker", "Smoker"), pch = c(1, 2),
+       lty = 1, lwd = 2, col = c("gray50", "black"), bty = "n", cex = 0.8)
+
+# (c) residuals by smoking status, in the blue style of the EDA boxplots
+ggplot(data.frame(resid = r, smoker = data$smoker), aes(smoker, resid)) +
+  geom_boxplot(fill = "lightblue", color = "blue") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  scale_x_discrete(labels = c(no = "Non-smoker", yes = "Smoker")) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(title = "(c) Residuals by Smoking Status", x = NULL, y = "Residuals") +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5))
+```
+
+
 The model has an $$R^2$$ value of 0.8008, F-Statistic is 156, p-value is 2.2e-16, AIC is 4043.741, BIC is 4066.83, the normal QQ plot has skewed tails, so the model may not contain normally distributed residuals. The constant variance plot also appears to not follow constant variance. These assumptions being violated and the limitations to our model should be kept in mind when interpreting the results gained from the model.
+
+
 
 ## Question 5 Beta Interpretation 
 
